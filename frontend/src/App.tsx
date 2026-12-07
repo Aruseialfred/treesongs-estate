@@ -6,6 +6,7 @@ import { InventoryStats, Plot, PlotFilters } from "./types";
 import { MasterPlanMap } from "./components/MasterPlanMap";
 import { PlotModal } from "./components/PlotModal";
 import { PaymentCalculator } from "./components/PaymentCalculator";
+import { EstateGallery } from "./components/EstateGallery";
 import { AdminPortal } from "./components/AdminPortal";
 
 const DEFAULT_FILTERS: PlotFilters = {
@@ -203,6 +204,9 @@ export default function App() {
               </a>
               <a href="#calculator" className="hover:text-white transition">
                 Calculator
+              </a>
+              <a href="#gallery" className="hover:text-white transition">
+                Gallery
               </a>
               <a href="#contact" className="hover:text-white transition">
                 Contact
@@ -608,6 +612,8 @@ export default function App() {
           </div>
         </div>
       </section>
+
+      <EstateGallery />
 
       {/* Closing CTA Banner */}
       <section id="contact" className="relative bg-[#123123] text-white overflow-hidden">
