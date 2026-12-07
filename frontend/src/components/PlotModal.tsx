@@ -1,22 +1,33 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { X, CheckCircle2, AlertCircle, MapPin, Maximize2, Sparkles } from "lucide-react";
 import { Plot } from "../types";
 import { formatKES, submitEnquiry } from "../api";
 
 interface PlotModalProps {
   plot: Plot | null;
+  initialMessage?: string;
   onClose: () => void;
 }
 
-export const PlotModal: React.FC<PlotModalProps> = ({ plot, onClose }) => {
+export const PlotModal: React.FC<PlotModalProps> = ({
+  plot,
+  initialMessage = "",
+  onClose,
+}) => {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [preferredContact, setPreferredContact] = useState("WhatsApp");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(initialMessage);
   const [submitting, setSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    setMessage(initialMessage);
+    setSuccessMsg(null);
+    setErrorMsg(null);
+  }, [plot?.plot_number, initialMessage]);
 
   if (!plot) return null;
 
@@ -58,7 +69,7 @@ export const PlotModal: React.FC<PlotModalProps> = ({ plot, onClose }) => {
       aria-labelledby="plot-modal-title"
     >
       <div className="relative w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl bg-alabaster shadow-2xl border border-forest-900/10">
-        <div className="sticky top-0 z-10 flex items-center justify-between bg-forest-950 text-alabaster px-6 py-4">
+        <div className="sticky top-0 z-10 flex items-center justify-between bg-[#123123] text-alabaster px-6 py-4">
           <div>
             <p className="text-xs uppercase tracking-[0.2em] text-amber-200/80">
               {plot.collection} Collection
@@ -205,10 +216,10 @@ export const PlotModal: React.FC<PlotModalProps> = ({ plot, onClose }) => {
 
                 <div>
                   <label className="block text-xs font-medium uppercase tracking-wider text-forest-900/70 mb-1">
-                    Notes or Preferred Site Visit Date
+                    Notes, Payment Plan, or Site Visit Date
                   </label>
                   <textarea
-                    rows={3}
+                    rows={4}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="I would like to arrange a site visit this Saturday morning..."
@@ -219,7 +230,7 @@ export const PlotModal: React.FC<PlotModalProps> = ({ plot, onClose }) => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full rounded-lg bg-forest-900 py-3 text-sm font-semibold text-alabaster hover:bg-forest-800 transition disabled:opacity-60"
+                  className="w-full rounded-lg bg-[#123123] py-3 text-sm font-semibold text-alabaster hover:bg-forest-800 transition disabled:opacity-60"
                 >
                   {submitting
                     ? "Verifying Availability & Submitting..."

@@ -19,194 +19,120 @@ func SeedPlots(db *gorm.DB) error {
 		return nil
 	}
 
+	reserved := map[int]bool{13: true, 14: true, 21: true, 25: true, 48: true}
+	toDevelop := map[int]bool{1: true, 2: true, 3: true, 4: true, 5: true, 6: true, 7: true, 8: true, 10: true}
+	estateAcre := map[int]bool{21: true, 22: true, 53: true, 54: true, 55: true, 56: true, 57: true}
+
 	plots := make([]models.Plot, 0, 57)
 
-	for i := 0; i < 9; i++ {
-		num := i + 1
-		var x, y int
-		if i < 5 {
-			x = 100
-			y = 65 + i*60
-		} else {
-			x = 180
-			y = 185 + (i-5)*60
-		}
-		features := "Quiet inner-road position,Tea farms"
-		if num >= 6 {
-			features = "Water feature,Quiet inner-road position"
-		}
-		plots = append(plots, models.Plot{
-			PlotNumber:   num,
-			Status:       "To be developed",
-			Collection:   "Bungalow House",
-			SizeCategory: "Half acre",
-			AreaSqm:      2023,
-			PriceKES:     0,
-			Features:     features,
-			Description:  fmt.Sprintf("Plot %d is designated for a bespoke bungalow residence tucked along the calm western edge beside the estate ponds.", num),
-			MapX:         x,
-			MapY:         y,
-			MapW:         68,
-			MapH:         50,
-		})
-	}
-
-	estateAcrePrices := []int64{66000000, 67500000, 68000000, 69000000, 70000000, 68500000, 67000000}
-	for i := 0; i < 7; i++ {
-		num := 10 + i
+	for num := 1; num <= 57; num++ {
 		status := "Available"
-		if num == 13 || num == 14 {
+		if toDevelop[num] {
+			status = "To be developed"
+		} else if num == 37 {
+			status = "Booked"
+		} else if num == 43 {
+			status = "Sold"
+		} else if reserved[num] {
 			status = "Reserved"
 		}
-		features := "Water feature,Privacy,Tea farms"
-		if i >= 4 {
-			features = "City view,Privacy,Green corridor"
-		}
-		plots = append(plots, models.Plot{
-			PlotNumber:   num,
-			Status:       status,
-			Collection:   "Estate Acre",
-			SizeCategory: "Larger / full acre",
-			AreaSqm:      4047,
-			PriceKES:     estateAcrePrices[i],
-			Features:     features,
-			Description:  fmt.Sprintf("Plot %d is an expansive full-acre sanctuary offering exceptional privacy, mature highland canopy, and prime views.", num),
-			MapX:         278 + i*90,
-			MapY:         58,
-			MapW:         82,
-			MapH:         64,
-		})
-	}
 
-	signaturePrices := []int64{
-		30000000, 31000000, 31500000, 32000000, 32500000, 33000000, 34000000,
-		30500000, 32000000, 33500000, 34000000, 34500000, 35000000,
-	}
-	for i := 0; i < 13; i++ {
-		num := 17 + i
-		status := "Available"
-		if num == 21 || num == 25 {
-			status = "Reserved"
-		}
+		collection := "Select"
 		sizeCat := "Half acre"
 		area := 2023
-		if num == 29 {
-			sizeCat = "Larger / full acre"
-			area = 2650
-		}
-		var x, y, w int
-		if i < 7 {
-			x = 280 + i*90
-			y = 150
-			w = 78
-		} else {
-			col := i - 7
-			x = 280 + col*104
-			y = 216
-			w = 88
-			if num == 29 {
-				w = 96
+		var price int64
+		features := "Green corridor"
+		desc := ""
+
+		switch {
+		case num <= 9:
+			collection = "Bungalow House"
+			price = 0
+			if num == 9 {
+				area = 2114
+				features = "Water feature"
+				desc = "Plot 9 overlooks the tranquil estate ponds along the landscaped southern edge."
+			} else if num >= 6 {
+				features = "Water feature"
+				desc = fmt.Sprintf("Plot %d is designated for a bespoke bungalow residence near the estate ponds.", num)
+			} else {
+				features = "Tea farms"
+				desc = fmt.Sprintf("Plot %d is designated for a private bungalow home bordering the western tea hills.", num)
 			}
+
+		case estateAcre[num]:
+			collection = "Estate Acre"
+			sizeCat = "Larger / full acre"
+			area = 4047
+			price = 66000000 + int64((num%5)*1000000)
+			if num == 21 || num == 22 {
+				features = "Water feature, Privacy"
+				desc = fmt.Sprintf("Plot %d is a rare full-acre waterfront sanctuary beside the estate ponds and green ridge.", num)
+			} else {
+				features = "City view, Privacy"
+				desc = fmt.Sprintf("Plot %d is an elevated full-acre parcel with sweeping highland privacy and Nairobi views.", num)
+			}
+
+		case (num >= 10 && num <= 20) || (num >= 33 && num <= 38):
+			collection = "Select"
+			if num == 10 {
+				price = 0
+				features = "Green corridor"
+			} else if num == 11 {
+				price = 19000000
+				features = "Green corridor"
+			} else if num == 12 {
+				price = 20000000
+				features = "Tea farms, Green corridor"
+			} else if num == 20 {
+				sizeCat = "Larger / full acre"
+				area = 2650
+				price = 20000000
+				features = "Water feature, Tea farms"
+			} else {
+				price = 17500000 + int64((num%6)*500000)
+				if num == 13 || num == 18 || num == 19 || num == 35 || num == 36 {
+					features = "Tea farms, Quiet inner-road position"
+				} else {
+					features = "Green corridor, Quiet inner-road position"
+				}
+			}
+			desc = fmt.Sprintf("Plot %d sits along the landscaped boulevard and quiet internal roads of Treesongs.", num)
+
+		case (num >= 23 && num <= 32) || num == 39:
+			collection = "Premier"
+			price = 22000000 + int64((num%7)*500000)
+			if num == 23 || num == 27 || num == 31 {
+				features = "City view, Privacy"
+			} else {
+				features = "Green corridor, City view"
+			}
+			desc = fmt.Sprintf("Plot %d offers a well-placed half-acre position with elevated contours and open outlook.", num)
+
+		default: // 40..52 -> 13 Signature plots
+			collection = "Signature"
+			price = 30000000 + int64((num%6)*1000000)
+			if num <= 44 {
+				features = "Tea farms, Privacy"
+			} else {
+				features = "City view, Privacy, Green corridor"
+			}
+			desc = fmt.Sprintf("Plot %d combines Treesongs' strongest blend of panoramic view, buffered privacy, and setting.", num)
 		}
-		features := "City view,Privacy,Tea farms"
-		if i%2 == 0 {
-			features = "City view,Privacy,Green corridor"
-		}
+
 		plots = append(plots, models.Plot{
 			PlotNumber:   num,
 			Status:       status,
-			Collection:   "Signature",
+			Collection:   collection,
 			SizeCategory: sizeCat,
 			AreaSqm:      area,
-			PriceKES:     signaturePrices[i],
+			PriceKES:     price,
 			Features:     features,
-			Description:  fmt.Sprintf("Plot %d delivers the estate's finest blend of elevated highland outlook, perimeter privacy, and generous sun exposure.", num),
-			MapX:         x,
-			MapY:         y,
-			MapW:         w,
-			MapH:         52,
-		})
-	}
-
-	premierPrices := []int64{
-		22000000, 22500000, 23000000, 23500000, 24000000, 24500000,
-		22500000, 23000000, 23500000, 24500000, 25000000,
-	}
-	for i := 0; i < 11; i++ {
-		num := 30 + i
-		status := "Available"
-		if num == 37 {
-			status = "Booked"
-		}
-		var x, y int
-		if i < 6 {
-			x = 280 + i*104
-			y = 365
-		} else {
-			x = 280 + (i-6)*122
-			y = 430
-		}
-		features := "Green corridor,City view"
-		if i%3 == 0 {
-			features = "Tea farms,Privacy"
-		} else if i%3 == 1 {
-			features = "Water feature,Green corridor"
-		}
-		plots = append(plots, models.Plot{
-			PlotNumber:   num,
-			Status:       status,
-			Collection:   "Premier",
-			SizeCategory: "Half acre",
-			AreaSqm:      2023,
-			PriceKES:     premierPrices[i],
-			Features:     features,
-			Description:  fmt.Sprintf("Plot %d occupies a well-balanced mid-estate terrace with buffered green edges and gentle architectural contours.", num),
-			MapX:         x,
-			MapY:         y,
-			MapW:         84,
-			MapH:         52,
-		})
-	}
-
-	selectPrices := []int64{
-		17500000, 17500000, 18000000, 18000000, 18500000, 18500000, 19000000, 19000000, 19500000,
-		17500000, 18000000, 18500000, 19000000, 19500000, 19500000, 20000000, 20000000,
-	}
-	for i := 0; i < 17; i++ {
-		num := 41 + i
-		status := "Available"
-		if num == 43 {
-			status = "Sold"
-		} else if num == 48 {
-			status = "Reserved"
-		}
-		var x, y int
-		if i < 9 {
-			x = 104 + i*89
-			y = 510
-		} else {
-			x = 148 + (i-9)*92
-			y = 574
-		}
-		features := "Quiet inner-road position,Green corridor"
-		if i%4 == 0 {
-			features = "Tea farms,Quiet inner-road position"
-		} else if i%4 == 3 {
-			features = "City view,Quiet inner-road position"
-		}
-		plots = append(plots, models.Plot{
-			PlotNumber:   num,
-			Status:       status,
-			Collection:   "Select",
-			SizeCategory: "Half acre",
-			AreaSqm:      2023,
-			PriceKES:     selectPrices[i],
-			Features:     features,
-			Description:  fmt.Sprintf("Plot %d offers an accessible entry into Treesongs along the landscaped tree-lined boulevard and serene inner roads.", num),
-			MapX:         x,
-			MapY:         y,
-			MapW:         74,
-			MapH:         50,
+			Description:  desc,
+			MapX:         0,
+			MapY:         0,
+			MapW:         0,
+			MapH:         0,
 		})
 	}
 

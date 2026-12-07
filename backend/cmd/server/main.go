@@ -2,7 +2,10 @@ package main
 
 import (
 	"log"
+	"net/http"
 	"os"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/gin-contrib/cors"
@@ -14,9 +17,23 @@ import (
 	"treesongs-estate/internal/realtime"
 )
 
+func findDistDir() string {
+	candidates := []string{"./dist", "../frontend/dist"}
+	for _, dir := range candidates {
+		if info, err := os.Stat(filepath.Join(dir, "index.html")); err == nil && !info.IsDir() {
+			return dir
+		}
+	}
+	return ""
+}
+
 func main() {
 	_ = godotenv.Load("../.env")
 	_ = godotenv.Load(".env")
+
+	if os.Getenv("APP_ENV") == "production" {
+		gin.SetMode(gin.ReleaseMode)
+	}
 
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
@@ -68,11 +85,27 @@ func main() {
 		}
 	}
 
+	// Serve built React SPA in production
+	if distDir := findDistDir(); distDir != "" {
+		log.Printf("Serving compiled frontend from %s", distDir)
+		r.Static("/assets", filepath.Join(distDir, "assets"))
+		if _, err := os.Stat(filepath.Join(distDir, "images")); err == nil {
+			r.Static("/images", filepath.Join(distDir, "images"))
+		}
+		r.NoRoute(func(c *gin.Context) {
+			if strings.HasPrefix(c.Request.URL.Path, "/api") {
+				c.JSON(http.StatusNotFound, gin.H{"error": "Endpoint not found"})
+				return
+			}
+			c.File(filepath.Join(distDir, "index.html"))
+		})
+	}
+
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
 	}
-	log.Printf("Treesongs Estate API listening on http://localhost:%s", port)
+	log.Printf("Treesongs Estate server listening on :%s", port)
 	if err := r.Run(":" + port); err != nil {
 		log.Fatalf("Server failed: %v", err)
 	}
