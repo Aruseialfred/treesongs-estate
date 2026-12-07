@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Radio, AlertCircle } from "lucide-react";
-import { fetchPlots, formatKES } from "./api";
+import { fetchPlots } from "./api";
 import { ESTATE_MEDIA, applyFallback } from "./media";
 import { InventoryStats, Plot, PlotFilters } from "./types";
+import { HeroSlideshow } from "./components/HeroSlideshow";
 import { MasterPlanMap } from "./components/MasterPlanMap";
 import { PlotModal } from "./components/PlotModal";
 import { PaymentCalculator } from "./components/PaymentCalculator";
@@ -98,10 +99,18 @@ export default function App() {
   const [liveConnected, setLiveConnected] = useState(false);
   const [liveNotice, setLiveNotice] = useState<string | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
+  const [scrolled, setScrolled] = useState(false);
 
   const urlParams = new URLSearchParams(window.location.search);
   const urlAdminToken = urlParams.get("admin_token");
   const [adminMode, setAdminMode] = useState(Boolean(urlAdminToken));
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 60);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const loadAllAndFiltered = useCallback(async () => {
     try {
@@ -177,8 +186,14 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-white text-forest-950">
-      {/* Sticky Deep Forest Navigation */}
-      <header className="sticky top-0 z-40 bg-[#123123] text-white border-b border-white/10">
+      {/* Transparent-to-Forest Navigation Bar */}
+      <header
+        className={`fixed top-0 left-0 right-0 z-40 text-white transition-colors duration-300 ${
+          scrolled
+            ? "bg-[#123123]/95 backdrop-blur-md border-b border-white/10 shadow-md"
+            : "bg-transparent border-b border-transparent"
+        }`}
+      >
         <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
           <a href="#" className="flex items-center gap-3">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -195,7 +210,7 @@ export default function App() {
           </a>
 
           <div className="flex items-center gap-6 text-sm">
-            <nav className="hidden md:flex items-center gap-7 text-white/85">
+            <nav className="hidden md:flex items-center gap-7 text-white/90">
               <a href="#estate" className="hover:text-white transition">
                 The estate
               </a>
@@ -215,7 +230,7 @@ export default function App() {
 
             <span
               title={liveConnected ? "Live inventory sync active" : "Reconnecting..."}
-              className="hidden lg:inline-flex items-center gap-1.5 text-[11px] text-emerald-200/80"
+              className="hidden lg:inline-flex items-center gap-1.5 text-[11px] text-emerald-200/90"
             >
               <Radio
                 className={`w-3 h-3 ${liveConnected ? "text-emerald-400" : "text-amber-300"}`}
@@ -225,7 +240,7 @@ export default function App() {
 
             <button
               onClick={() => setAdminMode(true)}
-              className="rounded border border-white/30 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-white/10 transition"
+              className="rounded border border-white/40 bg-black/20 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-sm hover:bg-white/15 transition"
             >
               Admin
             </button>
@@ -239,51 +254,11 @@ export default function App() {
         </div>
       )}
 
-      {/* Hero Section */}
-      <section className="relative bg-[#123123] text-white overflow-hidden">
-        <img
-          src={ESTATE_MEDIA.hero.local}
-          onError={(e) => applyFallback(e, ESTATE_MEDIA.hero.fallback)}
-          alt={ESTATE_MEDIA.hero.alt}
-          className="absolute inset-0 w-full h-full object-cover opacity-40"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#123123]/70 via-[#123123]/65 to-[#123123]" />
-
-        <div className="relative max-w-7xl mx-auto px-5 sm:px-8 py-24 sm:py-32">
-          <p className="text-xs uppercase tracking-[0.26em] text-[#D4B76E]">
-            Limuru Highlands · 45-Acre Gated Estate
-          </p>
-          <h1 className="mt-4 max-w-3xl font-serif text-5xl sm:text-7xl font-normal leading-[1.06]">
-            Half-acre & full-acre plots beside Limuru's tea hills
-          </h1>
-          <p className="mt-5 max-w-xl text-base text-white/80 leading-relaxed">
-            57 thoughtfully positioned residential plots surrounded by mature trees, estate ponds,
-            quiet inner roads, and open highland views.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            <a
-              href="#plots"
-              className="rounded bg-[#D9B146] px-6 py-3 text-sm font-semibold text-[#123123] hover:bg-[#E5C15C] transition"
-            >
-              Choose a plot
-            </a>
-            <a
-              href="#calculator"
-              className="rounded border border-white/30 px-5 py-3 text-sm font-medium text-white hover:bg-white/10 transition"
-            >
-              Payment calculator
-            </a>
-            <span className="text-sm text-white/85">
-              <strong className="text-[#E5C15C]">{stats ? stats.available : 41}</strong> of{" "}
-              {stats ? stats.total : 57} plots available · From{" "}
-              {stats ? formatKES(stats.min_available_price) : "KES 17.5M"}
-            </span>
-          </div>
-        </div>
-      </section>
+      {/* Full-Opacity Crossfading Hero Slideshow */}
+      <HeroSlideshow stats={stats} />
 
       {/* Dark Green Lifestyle & Settings Section */}
-      <section id="estate" className="bg-[#123123] text-white pb-20 pt-6">
+      <section id="estate" className="bg-[#123123] text-white pb-20 pt-16">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-8">
           <h2 className="font-serif text-4xl sm:text-5xl font-normal leading-tight max-w-xl">
             Mornings in the tea, <br />
@@ -615,30 +590,30 @@ export default function App() {
 
       <EstateGallery />
 
-      {/* Closing CTA Banner */}
+      {/* Full-Opacity Closing CTA Banner */}
       <section id="contact" className="relative bg-[#123123] text-white overflow-hidden">
         <img
           src={ESTATE_MEDIA.closingBanner.local}
           onError={(e) => applyFallback(e, ESTATE_MEDIA.closingBanner.fallback)}
           alt={ESTATE_MEDIA.closingBanner.alt}
           loading="lazy"
-          className="absolute inset-0 w-full h-full object-cover opacity-55"
+          className="absolute inset-0 w-full h-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0D2118]/90 via-[#0D2118]/45 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
 
-        <div className="relative max-w-7xl mx-auto px-5 sm:px-8 py-28 sm:py-36 flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div className="relative max-w-7xl mx-auto px-5 sm:px-8 py-32 sm:py-44 flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div>
-            <h2 className="font-serif text-4xl sm:text-5xl font-normal">
+            <h2 className="font-serif text-4xl sm:text-5xl font-normal drop-shadow-sm">
               Secure your plot at Treesongs
             </h2>
-            <p className="mt-3 max-w-md text-sm text-white/85 leading-relaxed">
+            <p className="mt-3 max-w-md text-sm text-white/90 leading-relaxed drop-shadow-sm">
               Choose a position and send an enquiry. Our sales team will guide you from there and
               arrange a site visit.
             </p>
           </div>
           <a
             href="#plots"
-            className="inline-flex items-center justify-center rounded bg-[#D9B146] px-7 py-3.5 text-sm font-semibold text-[#123123] hover:bg-[#E5C15C] transition shrink-0"
+            className="inline-flex items-center justify-center rounded bg-[#D9B146] px-7 py-3.5 text-sm font-semibold text-[#123123] shadow hover:bg-[#E5C15C] transition shrink-0"
           >
             Choose a plot
           </a>
