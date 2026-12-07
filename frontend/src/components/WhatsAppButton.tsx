@@ -7,7 +7,7 @@ interface WhatsAppButtonProps {
 }
 
 // Replace with your real Kenya WhatsApp sales number (country code 254, no + or leading 0)
-const WHATSAPP_SALES_NUMBER = "254700000000";
+const WHATSAPP_SALES_NUMBER = "254722486088";
 
 export const WhatsAppButton: React.FC<WhatsAppButtonProps> = ({ selectedPlot }) => {
   const text = selectedPlot
