@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"net/smtp"
 	"os"
 	"strconv"
 	"strings"
@@ -453,23 +452,4 @@ func (h *Handler) Robots(c *gin.Context) {
 	}
 	body := fmt.Sprintf("User-agent: *\nAllow: /\nSitemap: %s/sitemap.xml\n", base)
 	c.Data(http.StatusOK, "text/plain; charset=utf-8", []byte(body))
-}
-
-func sendEmailNotification(to, subject, body string) {
-	host := os.Getenv("SMTP_HOST")
-	port := os.Getenv("SMTP_PORT")
-	user := os.Getenv("SMTP_USER")
-	pass := os.Getenv("SMTP_PASS")
-	from := os.Getenv("SMTP_FROM")
-
-	if host == "" || to == "" {
-		log.Printf("[EMAIL LOG] To: %s | Subject: %s\n%s\n", to, subject, body)
-		return
-	}
-
-	auth := smtp.PlainAuth("", user, pass, host)
-	msg := []byte(fmt.Sprintf("From: %s\r\nTo: %s\r\nSubject: %s\r\n\r\n%s\r\n", from, to, subject, body))
-	if err := smtp.SendMail(host+":"+port, auth, from, []string{to}, msg); err != nil {
-		log.Printf("[EMAIL ERROR] Failed to send email to %s: %v", to, err)
-	}
 }
