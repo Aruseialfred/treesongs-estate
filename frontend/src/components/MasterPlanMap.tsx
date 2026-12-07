@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { Plus, Minus, Maximize2, FileImage, ExternalLink } from "lucide-react";
+import { Plus, Minus, Maximize2, Layers, FileImage, ExternalLink } from "lucide-react";
 import { Plot } from "../types";
 import { formatKES } from "../api";
 import { ESTATE_MEDIA } from "../media";
@@ -15,11 +15,11 @@ interface MasterPlanMapProps {
 
 type Pt = [number, number];
 
-// Main estate tilted frame (+22 deg clockwise): +u runs east along boulevard, +v runs south along spine road
+// Main estate tilted frame (+22 deg clockwise): +u runs east along boulevard, +v runs south along spine
 const MAIN_COS = Math.cos((22 * Math.PI) / 180);
 const MAIN_SIN = Math.sin((22 * Math.PI) / 180);
-const MAIN_X0 = 408;
-const MAIN_Y0 = 84;
+const MAIN_X0 = 360;
+const MAIN_Y0 = 100;
 
 function toMain(u: number, v: number): Pt {
   return [
@@ -36,11 +36,11 @@ function mainPoly(pts: Pt[]): Pt[] {
   return pts.map(([u, v]) => toMain(u, v));
 }
 
-// Southwest bungalow peninsula tilted frame (-34 deg): +p runs northeast, +q runs southeast
-const PEN_COS = Math.cos((-34 * Math.PI) / 180);
-const PEN_SIN = Math.sin((-34 * Math.PI) / 180);
-const PEN_X0 = 46;
-const PEN_Y0 = 622;
+// Southwest bungalow peninsula tilted frame (-36 deg): +p runs northeast, +q runs southeast
+const PEN_COS = Math.cos((-36 * Math.PI) / 180);
+const PEN_SIN = Math.sin((-36 * Math.PI) / 180);
+const PEN_X0 = 32;
+const PEN_Y0 = 592;
 
 function toPen(p: number, q: number): Pt {
   return [
@@ -62,106 +62,126 @@ function centroid(pts: Pt[]): Pt {
   return [+(sum[0] / pts.length).toFixed(1), +(sum[1] / pts.length).toFixed(1)];
 }
 
-// Exact 57-plot polygon coordinates aligned to the Treesongs Master Plan
+// Proportional 57-plot polygons aligned to the official Treesongs Master Plan
 const PLOT_POLYGONS: Record<number, Pt[]> = {
-  // --- Southwest Bungalow Peninsula (Plots 1-9) ---
-  5: [toPen(8, 12), toPen(36, 0), toPen(36, 34), toPen(0, 34)],
-  7: penRect(39, 0, 75, 34),
-  6: penRect(78, 0, 114, 34),
-  8: penRect(117, 0, 153, 34),
-  4: penRect(0, 37, 36, 71),
-  3: penRect(39, 37, 75, 71),
-  2: penRect(78, 37, 114, 71),
-  1: penRect(117, 37, 153, 71),
-  // Triangular/wedge Plot 9 tucked cleanly below the right pond
+  // --- Southwest Bungalow Cluster (Plots 1-9) ---
+  5: [toPen(9, 10), toPen(34, 0), toPen(34, 34), toPen(0, 34)],
+  7: penRect(36.5, 0, 70.5, 34),
+  6: penRect(73, 0, 107, 34),
+  8: penRect(109.5, 0, 143.5, 34),
+
+  4: penRect(0, 40, 34, 74),
+  3: penRect(36.5, 40, 70.5, 74),
+  2: penRect(73, 40, 107, 74),
+  1: penRect(109.5, 40, 143.5, 74),
+
+  // Plot 9 tucked directly along the eastern edge of Plots 8 and 1 down to the cul-de-sac
   9: [
-    [179, 538],
-    [276, 558],
-    [219, 592],
+    toPen(146.5, 0),
+    [248, 532],
+    toPen(146.5, 72),
   ],
 
   // --- Main Estate: West of Central Spine, North of Boulevard ---
-  42: mainPoly([[-124, 2], [-88, 0], [-88, 44], [-131, 44]]),
-  43: mainRect(-85, 0, -45, 44),
-  44: mainRect(-42, 0, -8, 44),
+  42: mainPoly([[-124, 2], [-92, 0], [-92, 38], [-129, 38]]),
+  43: mainRect(-89.5, 0, -49, 38),
+  44: mainRect(-46.5, 0, -6, 38),
 
-  41: mainRect(-134, 52, -92, 92),
-  40: mainRect(-89, 52, -48, 92),
-  39: mainRect(-45, 52, -8, 92),
+  41: mainRect(-130, 46, -92, 84),
+  40: mainRect(-89.5, 46, -49, 84),
+  39: mainRect(-46.5, 46, -6, 84),
 
-  36: mainRect(-138, 95, -94, 135),
-  37: mainRect(-91, 95, -48, 135),
-  38: mainRect(-45, 95, -8, 135),
+  36: mainRect(-131, 86.5, -92, 124.5),
+  37: mainRect(-89.5, 86.5, -49, 124.5),
+  38: mainRect(-46.5, 86.5, -6, 124.5),
 
-  35: mainRect(-142, 138, -96, 178),
-  34: mainRect(-93, 138, -48, 178),
-  33: mainRect(-45, 138, -8, 178),
+  35: mainRect(-132, 132.5, -92, 170.5),
+  34: mainRect(-89.5, 132.5, -49, 170.5),
+  33: mainRect(-46.5, 132.5, -6, 170.5),
 
   // --- Main Estate: West of Central Spine, South of Boulevard ---
-  12: mainRect(-142, 194, -96, 232),
-  11: mainRect(-93, 194, -48, 232),
-  10: mainRect(-45, 194, -8, 232),
+  12: mainRect(-132, 184.5, -92, 222.5),
+  11: mainRect(-89.5, 184.5, -49, 222.5),
+  10: mainRect(-46.5, 184.5, -6, 222.5),
 
-  13: mainRect(-140, 240, -95, 278),
-  14: mainRect(-92, 240, -48, 278),
-  15: mainRect(-45, 240, -8, 278),
+  13: mainRect(-131, 230.5, -92, 268.5),
+  14: mainRect(-89.5, 230.5, -49, 268.5),
+  15: mainRect(-46.5, 230.5, -6, 268.5),
 
-  18: mainRect(-136, 281, -93, 319),
-  17: mainRect(-90, 281, -48, 319),
-  16: mainRect(-45, 281, -8, 319),
+  18: mainRect(-129, 271, -92, 309),
+  17: mainRect(-89.5, 271, -49, 309),
+  16: mainRect(-46.5, 271, -6, 309),
 
-  19: mainPoly([[-132, 327], [-72, 327], [-72, 392], [-124, 392]]),
-  20: mainRect(-69, 327, -8, 392),
+  19: mainPoly([[-127, 317], [-68, 317], [-68, 378], [-123, 370]]),
+  20: mainPoly([[-65.5, 317], [-6, 317], [-6, 378], [-65.5, 378]]),
 
   // --- Main Estate: East of Central Spine, North of Boulevard ---
-  57: mainPoly([[8, -4], [60, -10], [60, 62], [8, 62]]),
-  56: mainPoly([[63, -10], [115, -12], [115, 62], [63, 62]]),
-  55: mainPoly([[118, -11], [156, 2], [176, 36], [168, 62], [118, 62]]),
+  57: mainPoly([[6, -6], [60, -12], [60, 44], [6, 44]]),
+  56: mainPoly([[62.5, -12], [116.5, -12], [116.5, 44], [62.5, 44]]),
+  55: mainPoly([[119, -11], [156, 2], [174, 28], [169, 44], [119, 44]]),
 
-  51: mainRect(8, 70, 45, 122),
-  52: mainRect(48, 70, 85, 122),
-  53: mainRect(88, 70, 125, 122),
-  54: mainPoly([[128, 70], [166, 70], [156, 122], [128, 122]]),
+  51: mainRect(6, 52, 44, 88),
+  52: mainRect(46.5, 52, 84.5, 88),
+  53: mainRect(87, 52, 125, 88),
+  54: mainPoly([[127.5, 52], [167, 52], [160, 88], [127.5, 88]]),
 
-  50: mainRect(8, 125, 52, 178),
-  49: mainRect(55, 125, 100, 178),
-  48: mainPoly([[103, 125], [154, 125], [142, 178], [103, 178]]),
+  50: mainRect(6, 90.5, 52, 126.5),
+  49: mainRect(54.5, 90.5, 100.5, 126.5),
+  48: mainPoly([[103, 90.5], [159, 90.5], [151, 126.5], [103, 126.5]]),
+
+  // Plots 45, 46, 47 directly ABOVE the main boulevard (aligned with 35, 34, 33)
+  45: mainRect(6, 134.5, 50, 170.5),
+  46: mainRect(52.5, 134.5, 96.5, 170.5),
+  47: mainPoly([[99, 134.5], [149, 134.5], [143, 170.5], [99, 170.5]]),
 
   // --- Main Estate: East of Central Spine, South of Boulevard ---
-  45: mainRect(8, 194, 50, 232),
-  46: mainRect(53, 194, 95, 232),
-  47: mainPoly([[98, 194], [139, 194], [128, 232], [98, 232]]),
+  32: mainRect(6, 184.5, 70, 222.5),
+  31: mainPoly([[72.5, 184.5], [141, 184.5], [137, 222.5], [72.5, 222.5]]),
 
-  32: mainRect(8, 240, 63, 272),
-  31: mainPoly([[66, 240], [125, 240], [116, 272], [66, 272]]),
+  // Full, equal-area half-acre plots (30-27 and 26-23)
+  30: mainRect(6, 230.5, 36.5, 278.5),
+  29: mainRect(39, 230.5, 69.5, 278.5),
+  28: mainRect(72, 230.5, 102.5, 278.5),
+  27: mainPoly([[105, 230.5], [136.5, 230.5], [132.5, 278.5], [105, 278.5]]),
 
-  30: mainRect(8, 275, 34, 318),
-  29: mainRect(37, 275, 63, 318),
-  28: mainRect(66, 275, 92, 318),
-  27: mainPoly([[95, 275], [115, 275], [106, 318], [95, 318]]),
+  26: mainRect(6, 281, 35, 329),
+  25: mainRect(37.5, 281, 66.5, 329),
+  24: mainRect(69, 281, 98, 329),
+  23: mainPoly([[100.5, 281], [132, 281], [126, 329], [100.5, 329]]),
 
-  26: mainRect(8, 321, 31, 364),
-  25: mainRect(34, 321, 57, 364),
-  24: mainRect(60, 321, 83, 364),
-  23: mainPoly([[86, 321], [105, 321], [96, 364], [86, 364]]),
-
-  21: mainRect(8, 372, 48, 434),
-  22: mainPoly([[51, 372], [94, 372], [82, 434], [51, 434]]),
+  // Full-acre waterfront plots beside the pond valley
+  21: mainPoly([[6, 337], [56, 337], [56, 405], [18, 403], [6, 391]]),
+  22: mainPoly([[58.5, 337], [124, 337], [106, 405], [58.5, 405]]),
 };
 
+// Exact internal roads matching the official Treesongs Master Plan
 const ROAD_POLYGONS = {
-  boulevard: mainRect(-195, 181, 140, 191),
-  spine: mainRect(-5, 0, 5, 434),
-  northWestLane: mainRect(-132, 45.5, -5, 50.5),
-  northEastLane: mainRect(5, 63.5, 166, 68.5),
-  midWestLane: mainRect(-141, 233.5, -5, 238.5),
-  midEastLane: mainRect(5, 233.5, 127, 238.5),
-  southWestLane: mainRect(-134, 320.5, -5, 325.5),
-  southEastLane: mainRect(5, 365.5, 95, 370.5),
-  peninsulaRoad: penRect(-12, 74, 158, 82),
+  // Primary entrance boulevard running continuously across both sides
+  boulevard: mainRect(-182, 171.5, 142, 183.5),
+  // Central spine ending cleanly where East Road 4 meets Plots 21-22
+  spine: mainRect(-5, 0, 5, 336),
+
+  // West-side access lanes
+  westLane1: mainRect(-129, 39, -5, 45),
+  westLane2: mainRect(-131, 125.5, -5, 131.5),
+  westLane3: mainRect(-131, 223.5, -5, 229.5),
+  westLane4: mainRect(-128, 310, -5, 316),
+
+  // East-side access lanes
+  eastLane1: mainRect(5, 45, 168, 51),
+  eastLane2: mainRect(5, 127.5, 150, 133.5),
+  eastLane3: mainRect(5, 223.5, 136.5, 229.5),
+  eastLane4: mainRect(5, 330, 125, 336),
+
+  // Bungalow cluster inner lane and southeastern cul-de-sac road
+  peninsulaInnerLane: penRect(0, 34.5, 144, 39.5),
+  peninsulaRoad: penRect(-12, 74.5, 150, 82.5),
 };
 
-const PENINSULA_CULDESAC = toPen(161, 78);
+const PENINSULA_CULDESAC = toPen(152, 78.5);
+const VALLEY_WEST_TOP = toMain(-123, 370);
+const VALLEY_WEST_BOT = toPen(109.5, 0);
+const VALLEY_EAST_TOP = toMain(106, 405);
 
 const STATUS_STYLE: Record<
   string,
@@ -223,7 +243,7 @@ export const MasterPlanMap: React.FC<MasterPlanMapProps> = ({
   }
 
   return (
-    <div className="relative rounded-xl border border-stone-200 bg-[#FBF9F4] overflow-hidden select-none h-[640px] flex flex-col">
+    <div className="relative rounded-2xl border border-stone-200 bg-[#FBF9F4] overflow-hidden select-none h-[640px] flex flex-col">
       {/* Zoom & Reset Controls */}
       <div className="absolute top-3.5 left-3.5 z-20 flex flex-col rounded-lg border border-stone-200 bg-white shadow-sm overflow-hidden">
         <button
@@ -272,7 +292,7 @@ export const MasterPlanMap: React.FC<MasterPlanMapProps> = ({
               : "text-stone-600 hover:text-[#123123]"
           }`}
         >
-           Interactive Plots
+          <Layers className="w-3.5 h-3.5" /> Interactive Plots
         </button>
         <button
           type="button"
@@ -327,7 +347,7 @@ export const MasterPlanMap: React.FC<MasterPlanMapProps> = ({
           )
         ) : (
           <svg
-            viewBox="0 0 660 725"
+            viewBox="0 25 585 660"
             className="w-full h-full max-h-[640px]"
             role="img"
             aria-label="Interactive 57-Plot Master Plan of Treesongs Estate Limuru"
@@ -337,32 +357,35 @@ export const MasterPlanMap: React.FC<MasterPlanMapProps> = ({
               transition: dragging ? "none" : "transform 180ms ease-out",
             }}
           >
-            {/* Subtle Valley Boundary Lines */}
+            {/* Subtle Valley Perimeter Edges */}
             <path
-              d="M 146 401 L 122 548 M 321 517 L 276 558"
+              d={`M ${VALLEY_WEST_TOP[0]} ${VALLEY_WEST_TOP[1]} L ${VALLEY_WEST_BOT[0]} ${VALLEY_WEST_BOT[1]} M ${VALLEY_EAST_TOP[0]} ${VALLEY_EAST_TOP[1]} L 248 532`}
               stroke="#DDD7C8"
               strokeWidth="1.2"
               strokeDasharray="4 4"
               fill="none"
             />
 
-            {/* Internal Roads & Entrance Boulevard */}
+            {/* Internal Roads & Boulevard */}
             <g>
-              <polygon points={toPointsAttr(ROAD_POLYGONS.boulevard)} fill="#9A968C" opacity="0.72" />
-              <polygon points={toPointsAttr(ROAD_POLYGONS.spine)} fill="#B6B2A8" opacity="0.7" />
-              <polygon points={toPointsAttr(ROAD_POLYGONS.northWestLane)} fill="#C7C3B9" opacity="0.7" />
-              <polygon points={toPointsAttr(ROAD_POLYGONS.northEastLane)} fill="#C7C3B9" opacity="0.7" />
-              <polygon points={toPointsAttr(ROAD_POLYGONS.midWestLane)} fill="#C7C3B9" opacity="0.7" />
-              <polygon points={toPointsAttr(ROAD_POLYGONS.midEastLane)} fill="#C7C3B9" opacity="0.7" />
-              <polygon points={toPointsAttr(ROAD_POLYGONS.southWestLane)} fill="#C7C3B9" opacity="0.7" />
-              <polygon points={toPointsAttr(ROAD_POLYGONS.southEastLane)} fill="#C7C3B9" opacity="0.7" />
-              <polygon points={toPointsAttr(ROAD_POLYGONS.peninsulaRoad)} fill="#A8A49A" opacity="0.72" />
+              <polygon points={toPointsAttr(ROAD_POLYGONS.spine)} fill="#C4C0B6" opacity="0.8" />
+              <polygon points={toPointsAttr(ROAD_POLYGONS.westLane1)} fill="#D0CCC2" opacity="0.8" />
+              <polygon points={toPointsAttr(ROAD_POLYGONS.westLane2)} fill="#D0CCC2" opacity="0.8" />
+              <polygon points={toPointsAttr(ROAD_POLYGONS.westLane3)} fill="#D0CCC2" opacity="0.8" />
+              <polygon points={toPointsAttr(ROAD_POLYGONS.westLane4)} fill="#D0CCC2" opacity="0.8" />
+              <polygon points={toPointsAttr(ROAD_POLYGONS.eastLane1)} fill="#D0CCC2" opacity="0.8" />
+              <polygon points={toPointsAttr(ROAD_POLYGONS.eastLane2)} fill="#D0CCC2" opacity="0.8" />
+              <polygon points={toPointsAttr(ROAD_POLYGONS.eastLane3)} fill="#D0CCC2" opacity="0.8" />
+              <polygon points={toPointsAttr(ROAD_POLYGONS.eastLane4)} fill="#D0CCC2" opacity="0.8" />
+              <polygon points={toPointsAttr(ROAD_POLYGONS.boulevard)} fill="#8E8B82" opacity="0.82" />
+              <polygon points={toPointsAttr(ROAD_POLYGONS.peninsulaInnerLane)} fill="#D0CCC2" opacity="0.8" />
+              <polygon points={toPointsAttr(ROAD_POLYGONS.peninsulaRoad)} fill="#A4A096" opacity="0.82" />
               <circle
                 cx={PENINSULA_CULDESAC[0]}
                 cy={PENINSULA_CULDESAC[1]}
-                r="7.5"
-                fill="#A8A49A"
-                opacity="0.78"
+                r="7.2"
+                fill="#A4A096"
+                opacity="0.85"
               />
               <circle
                 cx={PENINSULA_CULDESAC[0]}
@@ -372,28 +395,25 @@ export const MasterPlanMap: React.FC<MasterPlanMapProps> = ({
               />
             </g>
 
-            {/* Estate Ponds in the Open Valley (Zero Overlap with Plots) */}
+            {/* Estate Ponds Nestled Cleanly in the Valley (Exact Master Plan Placement) */}
             <g>
-              {/* Left Primary Pond */}
               <path
-                d="M 145 478 C 156 467, 178 470, 194 475 C 210 480, 222 487, 217 498 C 212 508, 192 509, 176 501 C 160 494, 138 489, 145 478 Z"
+                d="M 124 464 C 132 454, 150 457, 165 461 C 180 465, 190 471, 185 480 C 180 489, 162 490, 148 483 C 134 477, 118 473, 124 464 Z"
                 fill="#5DA7DC"
                 stroke="#438CC2"
                 strokeWidth="1.2"
               />
-              {/* Right Secondary Pond */}
               <path
-                d="M 227 507 C 237 500, 256 504, 268 514 C 276 521, 267 531, 252 528 C 238 525, 220 515, 227 507 Z"
+                d="M 194 491 C 202 485, 220 489, 231 497 C 238 503, 230 512, 217 510 C 204 507, 188 498, 194 491 Z"
                 fill="#5DA7DC"
                 stroke="#438CC2"
                 strokeWidth="1.2"
               />
-              {/* Seasonal Stream Tail */}
               <path
-                d="M 271 523 C 296 534, 324 544, 355 552"
+                d="M 234 506 C 258 516, 286 525, 318 532"
                 fill="none"
                 stroke="#9BC6E4"
-                strokeWidth="2"
+                strokeWidth="1.8"
                 strokeLinecap="round"
               />
             </g>
@@ -443,7 +463,7 @@ export const MasterPlanMap: React.FC<MasterPlanMapProps> = ({
                     y={st.sub ? cy - 1.5 : cy + 3.5}
                     textAnchor="middle"
                     fill={st.text}
-                    fontSize={isCompact ? "9.5" : "10.5"}
+                    fontSize={isCompact ? "9.8" : "10.5"}
                     fontWeight="700"
                   >
                     {plot.plot_number}
@@ -454,7 +474,7 @@ export const MasterPlanMap: React.FC<MasterPlanMapProps> = ({
                       y={cy + 8}
                       textAnchor="middle"
                       fill={st.text}
-                      fontSize={isCompact ? "5.5" : "6.2"}
+                      fontSize={isCompact ? "5.6" : "6.2"}
                       fontWeight="600"
                     >
                       {st.sub}
@@ -465,21 +485,21 @@ export const MasterPlanMap: React.FC<MasterPlanMapProps> = ({
             })}
 
             {/* Geographic Orientation Labels */}
-            <text x="86" y="168" fill="#5D645E" fontSize="10" fontWeight="500">
+            <text x="58" y="176" fill="#5D645E" fontSize="10" fontWeight="500">
               Boulevard entrance
             </text>
-            <text x="92" y="346" fill="#5D645E" fontSize="10.5" fontWeight="500">
+            <text x="64" y="348" fill="#5D645E" fontSize="10.5" fontWeight="500">
               Tea farms
             </text>
-            <text x="108" y="476" fill="#5D645E" fontSize="10" fontWeight="500">
+            <text x="72" y="468" fill="#5D645E" fontSize="10" fontWeight="500">
               Ponds
             </text>
-            <text x="536" y="376" fill="#5D645E" fontSize="10.5" fontWeight="500">
+            <text x="454" y="392" fill="#5D645E" fontSize="10.5" fontWeight="500">
               Nairobi view
             </text>
 
             {/* Compass Rose (Bottom Right) */}
-            <g transform="translate(604, 650)">
+            <g transform="translate(528, 620)">
               <circle cx="0" cy="0" r="17" fill="none" stroke="#4D544E" strokeWidth="1.2" />
               <line x1="0" y1="-23" x2="0" y2="17" stroke="#4D544E" strokeWidth="1.1" />
               <polygon points="0,-24 -4,-15 4,-15" fill="#183022" />
