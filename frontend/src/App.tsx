@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Radio, AlertCircle } from "lucide-react";
+import { Radio, AlertCircle, Scale, X } from "lucide-react";
 import { fetchPlots } from "./api";
 import { ESTATE_MEDIA, applyFallback } from "./media";
 import { InventoryStats, Plot, PlotFilters } from "./types";
@@ -8,6 +8,9 @@ import { MasterPlanMap } from "./components/MasterPlanMap";
 import { PlotModal } from "./components/PlotModal";
 import { PaymentCalculator } from "./components/PaymentCalculator";
 import { EstateGallery } from "./components/EstateGallery";
+import { LocationAndFaq } from "./components/LocationAndFaq";
+import { ComparePlotsModal } from "./components/ComparePlotsModal";
+import { WhatsAppButton } from "./components/WhatsAppButton";
 import { AdminPortal } from "./components/AdminPortal";
 
 const DEFAULT_FILTERS: PlotFilters = {
@@ -96,6 +99,8 @@ export default function App() {
   const [selectedPlot, setSelectedPlot] = useState<Plot | null>(null);
   const [modalPrefill, setModalPrefill] = useState<string>("");
   const [hoveredPlotNumber, setHoveredPlotNumber] = useState<number | null>(null);
+  const [compareNumbers, setCompareNumbers] = useState<number[]>([]);
+  const [compareOpen, setCompareOpen] = useState(false);
   const [liveConnected, setLiveConnected] = useState(false);
   const [liveNotice, setLiveNotice] = useState<string | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -165,6 +170,24 @@ export default function App() {
     [filteredPlots]
   );
 
+  const comparedPlots = useMemo(
+    () =>
+      compareNumbers
+        .map((num) => allPlots.find((p) => p.plot_number === num))
+        .filter((p): p is Plot => Boolean(p)),
+    [compareNumbers, allPlots]
+  );
+
+  function toggleCompare(plotNumber: number) {
+    setCompareNumbers((prev) => {
+      if (prev.includes(plotNumber)) {
+        return prev.filter((n) => n !== plotNumber);
+      }
+      if (prev.length >= 3) return prev;
+      return [...prev, plotNumber];
+    });
+  }
+
   function openPlotModal(plot: Plot, prefill = "") {
     setModalPrefill(prefill);
     setSelectedPlot(plot);
@@ -210,7 +233,7 @@ export default function App() {
           </a>
 
           <div className="flex items-center gap-6 text-sm">
-            <nav className="hidden md:flex items-center gap-7 text-white/90">
+            <nav className="hidden md:flex items-center gap-6 text-white/90">
               <a href="#estate" className="hover:text-white transition">
                 The estate
               </a>
@@ -219,6 +242,9 @@ export default function App() {
               </a>
               <a href="#calculator" className="hover:text-white transition">
                 Calculator
+              </a>
+              <a href="#location" className="hover:text-white transition">
+                Location
               </a>
               <a href="#gallery" className="hover:text-white transition">
                 Gallery
@@ -249,7 +275,7 @@ export default function App() {
       </header>
 
       {liveNotice && (
-        <div className="fixed bottom-5 right-5 z-50 rounded-xl bg-[#123123] text-white px-4 py-3 text-xs font-medium shadow-2xl border border-[#D4B76E]/50">
+        <div className="fixed top-20 right-5 z-50 rounded-xl bg-[#123123] text-white px-4 py-3 text-xs font-medium shadow-2xl border border-[#D4B76E]/50">
           {liveNotice}
         </div>
       )}
@@ -257,7 +283,7 @@ export default function App() {
       {/* Full-Opacity Crossfading Hero Slideshow */}
       <HeroSlideshow stats={stats} />
 
-      {/* Dark Green Lifestyle & Settings Section */}
+      {/* Dark Green Lifestyle & Settings Section (Rounded Photos) */}
       <section id="estate" className="bg-[#123123] text-white pb-20 pt-16">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-8">
           <h2 className="font-serif text-4xl sm:text-5xl font-normal leading-tight max-w-xl">
@@ -265,45 +291,45 @@ export default function App() {
             evenings by the water
           </h2>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div className="lg:col-span-7 overflow-hidden rounded-sm">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div className="lg:col-span-7 overflow-hidden rounded-2xl shadow-lg ring-1 ring-white/10">
               <img
                 src={ESTATE_MEDIA.lifestyleMain.local}
                 onError={(e) => applyFallback(e, ESTATE_MEDIA.lifestyleMain.fallback)}
                 alt={ESTATE_MEDIA.lifestyleMain.alt}
                 loading="lazy"
-                className="w-full h-[360px] sm:h-[460px] object-cover"
+                className="w-full h-[360px] sm:h-[460px] object-cover transition duration-700 hover:scale-[1.03]"
               />
             </div>
-            <div className="lg:col-span-5 grid grid-rows-2 gap-4">
-              <div className="overflow-hidden rounded-sm">
+            <div className="lg:col-span-5 grid grid-rows-2 gap-5">
+              <div className="overflow-hidden rounded-2xl shadow-lg ring-1 ring-white/10">
                 <img
                   src={ESTATE_MEDIA.lifestyleTopRight.local}
                   onError={(e) => applyFallback(e, ESTATE_MEDIA.lifestyleTopRight.fallback)}
                   alt={ESTATE_MEDIA.lifestyleTopRight.alt}
                   loading="lazy"
-                  className="w-full h-[222px] object-cover"
+                  className="w-full h-[220px] object-cover transition duration-700 hover:scale-[1.03]"
                 />
               </div>
-              <div className="overflow-hidden rounded-sm">
+              <div className="overflow-hidden rounded-2xl shadow-lg ring-1 ring-white/10">
                 <img
                   src={ESTATE_MEDIA.lifestyleBottomRight.local}
                   onError={(e) => applyFallback(e, ESTATE_MEDIA.lifestyleBottomRight.fallback)}
                   alt={ESTATE_MEDIA.lifestyleBottomRight.alt}
                   loading="lazy"
-                  className="w-full h-[222px] object-cover"
+                  className="w-full h-[220px] object-cover transition duration-700 hover:scale-[1.03]"
                 />
               </div>
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-sm">
+          <div className="overflow-hidden rounded-2xl shadow-lg ring-1 ring-white/10">
             <img
               src={ESTATE_MEDIA.waterBanner.local}
               onError={(e) => applyFallback(e, ESTATE_MEDIA.waterBanner.fallback)}
               alt={ESTATE_MEDIA.waterBanner.alt}
               loading="lazy"
-              className="w-full h-[280px] sm:h-[380px] object-cover"
+              className="w-full h-[280px] sm:h-[380px] object-cover transition duration-700 hover:scale-[1.02]"
             />
           </div>
 
@@ -436,7 +462,8 @@ export default function App() {
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
             <span className="font-medium text-stone-700">
-              {filteredPlots.length} of {allPlots.length || 57} plots
+              {filteredPlots.length} of {allPlots.length || 57} plots · Click{" "}
+              <span className="font-semibold text-[#123123]">Compare</span> on up to 3 plots
             </span>
 
             {stats && (
@@ -485,22 +512,31 @@ export default function App() {
 
             <div className="lg:col-span-4 h-[640px] overflow-y-auto space-y-3 pr-1">
               {filteredPlots.length === 0 ? (
-                <div className="rounded-xl border border-stone-200 p-6 text-center text-sm text-stone-500">
+                <div className="rounded-2xl border border-stone-200 p-6 text-center text-sm text-stone-500">
                   No plots match the selected filters.
                 </div>
               ) : (
                 filteredPlots.map((plot) => {
                   const badge = BADGE_STYLE[plot.status] || BADGE_STYLE.Available;
                   const isHovered = hoveredPlotNumber === plot.plot_number;
+                  const isCompared = compareNumbers.includes(plot.plot_number);
+                  const compareLimitReached = !isCompared && compareNumbers.length >= 3;
 
                   return (
-                    <button
+                    <div
                       key={plot.plot_number}
-                      type="button"
+                      role="button"
+                      tabIndex={0}
                       onClick={() => openPlotModal(plot)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          openPlotModal(plot);
+                        }
+                      }}
                       onMouseEnter={() => setHoveredPlotNumber(plot.plot_number)}
                       onMouseLeave={() => setHoveredPlotNumber(null)}
-                      className={`w-full text-left rounded-xl border p-4 transition ${
+                      className={`w-full cursor-pointer text-left rounded-2xl border p-4 transition ${
                         isHovered
                           ? "border-[#123123] bg-[#F7F6F1] shadow-sm"
                           : "border-stone-200 bg-white hover:border-stone-400"
@@ -524,8 +560,26 @@ export default function App() {
                       <p className="mt-1 text-xs text-stone-500">
                         {plot.collection}, {plot.area_sqm.toLocaleString()} sqm
                       </p>
-                      <p className="mt-1 text-[11px] text-stone-500">{plot.features}</p>
-                    </button>
+                      <div className="mt-2 flex items-center justify-between gap-2">
+                        <p className="text-[11px] text-stone-500 truncate">{plot.features}</p>
+                        <button
+                          type="button"
+                          disabled={compareLimitReached}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleCompare(plot.plot_number);
+                          }}
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold transition shrink-0 ${
+                            isCompared
+                              ? "bg-[#123123] text-[#E5C15C]"
+                              : "border border-stone-300 text-stone-600 hover:border-[#123123] hover:text-[#123123] disabled:opacity-40"
+                          }`}
+                        >
+                          <Scale className="w-3 h-3" />
+                          {isCompared ? "Pinned" : "Compare"}
+                        </button>
+                      </div>
+                    </div>
                   );
                 })
               )}
@@ -573,21 +627,25 @@ export default function App() {
         </div>
       </section>
 
-      {/* Estate Architectural Showcase */}
+      {/* Estate Architectural Showcase (Rounded) */}
       <section className="bg-white pb-20">
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
-          <div className="overflow-hidden rounded-sm shadow-sm">
+          <div className="overflow-hidden rounded-2xl shadow-md">
             <img
               src={ESTATE_MEDIA.architectureShowcase.local}
               onError={(e) => applyFallback(e, ESTATE_MEDIA.architectureShowcase.fallback)}
               alt={ESTATE_MEDIA.architectureShowcase.alt}
               loading="lazy"
-              className="w-full h-[360px] sm:h-[520px] object-cover"
+              className="w-full h-[360px] sm:h-[520px] object-cover transition duration-700 hover:scale-[1.02]"
             />
           </div>
         </div>
       </section>
 
+      {/* Tigoni Location Map, Estate Infrastructure & Buyer FAQ */}
+      <LocationAndFaq />
+
+      {/* Architectural & Estate Lightbox Gallery */}
       <EstateGallery />
 
       {/* Full-Opacity Closing CTA Banner */}
@@ -613,7 +671,7 @@ export default function App() {
           </div>
           <a
             href="#plots"
-            className="inline-flex items-center justify-center rounded bg-[#D9B146] px-7 py-3.5 text-sm font-semibold text-[#123123] shadow hover:bg-[#E5C15C] transition shrink-0"
+            className="inline-flex items-center justify-center rounded-lg bg-[#D9B146] px-7 py-3.5 text-sm font-semibold text-[#123123] shadow hover:bg-[#E5C15C] transition shrink-0"
           >
             Choose a plot
           </a>
@@ -627,7 +685,7 @@ export default function App() {
             <p className="font-serif text-lg tracking-[0.18em] uppercase text-white">Treesongs</p>
             <p className="mt-1">Tigoni, Limuru · 45-Acre Master-Planned Estate</p>
           </div>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center gap-5">
             <a href="#estate" className="hover:text-white">
               The estate
             </a>
@@ -636,6 +694,9 @@ export default function App() {
             </a>
             <a href="#calculator" className="hover:text-white">
               Calculator
+            </a>
+            <a href="#location" className="hover:text-white">
+              Location
             </a>
             <a href="/sitemap.xml" className="hover:text-white">
               Sitemap
@@ -647,6 +708,35 @@ export default function App() {
         </div>
       </footer>
 
+      {/* Floating Side-by-Side Comparison Tray */}
+      {comparedPlots.length > 0 && (
+        <div className="fixed bottom-5 left-5 z-40 flex flex-wrap items-center gap-3 rounded-2xl bg-[#123123] text-white px-4 py-3 shadow-2xl border border-[#D4B76E]/50">
+          <div className="flex items-center gap-2 text-xs">
+            <Scale className="w-4 h-4 text-[#E5C15C]" />
+            <span className="font-semibold">
+              {comparedPlots.map((p) => `Plot ${p.plot_number}`).join(" · ")}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCompareOpen(true)}
+            className="rounded-lg bg-[#D9B146] px-3 py-1.5 text-xs font-bold text-[#123123] hover:bg-[#E5C15C] transition"
+          >
+            Compare ({comparedPlots.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setCompareNumbers([])}
+            aria-label="Clear comparison"
+            className="rounded-full p-1 text-white/70 hover:bg-white/10 hover:text-white transition"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      <WhatsAppButton selectedPlot={selectedPlot} />
+
       <PlotModal
         plot={selectedPlot}
         initialMessage={modalPrefill}
@@ -655,6 +745,15 @@ export default function App() {
           setModalPrefill("");
         }}
       />
+
+      {compareOpen && (
+        <ComparePlotsModal
+          plots={comparedPlots}
+          onRemove={(num) => toggleCompare(num)}
+          onSelectForEnquiry={(plot) => openPlotModal(plot)}
+          onClose={() => setCompareOpen(false)}
+        />
+      )}
     </div>
   );
 }

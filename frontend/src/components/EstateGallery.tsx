@@ -54,7 +54,7 @@ export const EstateGallery: React.FC = () => {
               key={item.src}
               type="button"
               onClick={() => setActiveIndex(idx)}
-              className="group relative overflow-hidden rounded-lg border border-stone-200 bg-white text-left shadow-sm focus:outline-none focus:ring-2 focus:ring-[#123123]"
+              className="group relative overflow-hidden rounded-2xl border border-stone-200 bg-white text-left shadow-sm focus:outline-none focus:ring-2 focus:ring-[#123123]"
             >
               <div className="aspect-[4/3] w-full overflow-hidden bg-stone-200">
                 <img
@@ -119,7 +119,7 @@ export const EstateGallery: React.FC = () => {
             <img
               src={visibleItems[activeIndex].src}
               alt={visibleItems[activeIndex].caption}
-              className="max-h-[76vh] max-w-full rounded-md object-contain shadow-2xl"
+              className="max-h-[76vh] max-w-full rounded-2xl object-contain shadow-2xl"
             />
             <div className="mt-4 text-center text-white">
               <p className="font-serif text-xl">{visibleItems[activeIndex].title}</p>
