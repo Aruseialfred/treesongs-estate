@@ -2,11 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Radio, AlertCircle, Scale, X } from "lucide-react";
 import { fetchPlots } from "./api";
 import { ESTATE_MEDIA, applyFallback } from "./media";
+import { CATALOGUE_BY_PLOT } from "./catalogueData";
 import { InventoryStats, Plot, PlotFilters } from "./types";
 import { HeroSlideshow } from "./components/HeroSlideshow";
 import { MasterPlanMap } from "./components/MasterPlanMap";
 import { PlotModal } from "./components/PlotModal";
 import { PaymentCalculator } from "./components/PaymentCalculator";
+import { CatalogueSection } from "./components/CatalogueSection";
 import { EstateGallery } from "./components/EstateGallery";
 import { LocationAndFaq } from "./components/LocationAndFaq";
 import { ComparePlotsModal } from "./components/ComparePlotsModal";
@@ -22,42 +24,9 @@ const DEFAULT_FILTERS: PlotFilters = {
   max_price: "",
 };
 
-const COLLECTIONS = [
-  {
-    name: "Signature",
-    summary: "Half-acre plots with the strongest combination of view, privacy and setting.",
-    count: "13 plots",
-    range: "KES 30M to 35M",
-  },
-  {
-    name: "Premier",
-    summary: "Well-placed half-acre plots with a clear advantage in position or outlook.",
-    count: "11 plots",
-    range: "KES 22M to 25M",
-  },
-  {
-    name: "Select",
-    summary: "The entry point to Treesongs, on the boulevard and inner roads.",
-    count: "17 plots",
-    range: "KES 17.5M to 20M",
-  },
-  {
-    name: "Estate Acre",
-    summary: "Full-acre plots, including the waterfront acres beside the ponds.",
-    count: "7 plots",
-    range: "KES 66M to 70M",
-  },
-  {
-    name: "Bungalow House",
-    summary: "Plots for bungalow houses, by the ponds and western edge.",
-    count: "9 plots",
-    range: "Enquire",
-  },
-];
-
 const SETTINGS = [
   {
-    title: "City view",
+    title: "City View",
     text: "Eastern, open-outlook plots that look out beyond the estate.",
   },
   {
@@ -65,7 +34,7 @@ const SETTINGS = [
     text: "Perimeter and corner positions buffered by green strips and landscaped edges.",
   },
   {
-    title: "Tea farms",
+    title: "Tea Farms",
     text: "Western plots overlooking neighbouring tea estates: calm, green and open.",
   },
   {
@@ -73,7 +42,7 @@ const SETTINGS = [
     text: "Plots beside the estate ponds and seasonal stream.",
   },
   {
-    title: "Green corridors",
+    title: "Green Corridors",
     text: "Plots fronting the tree-lined boulevard and internal green pockets.",
   },
 ];
@@ -86,9 +55,26 @@ const BADGE_STYLE: Record<string, { bg: string; text: string; dot: string }> = {
   "To be developed": { bg: "bg-sky-50", text: "text-sky-800", dot: "bg-sky-500" },
 };
 
-function formatFullKES(amount: number): string {
-  if (!amount || amount <= 0) return "Enquire for pricing";
+function formatFullKES(amount: number, collection: string): string {
+  if (!amount || amount <= 0) {
+    return collection === "Bungalow House"
+      ? "Enquire for house-and-land packages"
+      : "Enquire for pricing";
+  }
   return `KES ${amount.toLocaleString()}`;
+}
+
+function conformPlotToCatalogue(plot: Plot): Plot {
+  const spec = CATALOGUE_BY_PLOT[plot.plot_number];
+  if (!spec) return plot;
+  return {
+    ...plot,
+    area_sqm: spec.area_sqm,
+    collection: spec.collection,
+    size_category: spec.size_category,
+    features: spec.features,
+    price_kes: plot.price_kes > 0 ? plot.price_kes : spec.price_kes,
+  };
 }
 
 export default function App() {
@@ -123,8 +109,8 @@ export default function App() {
         fetchPlots(DEFAULT_FILTERS),
         fetchPlots(filters),
       ]);
-      setAllPlots(allRes.plots);
-      setFilteredPlots(filtRes.plots);
+      setAllPlots(allRes.plots.map(conformPlotToCatalogue));
+      setFilteredPlots(filtRes.plots.map(conformPlotToCatalogue));
       setStats(allRes.stats);
       setApiError(null);
     } catch {
@@ -146,7 +132,7 @@ export default function App() {
       try {
         const msg = JSON.parse(event.data);
         if (msg.type === "plot_updated") {
-          const updated: Plot = msg.payload.plot;
+          const updated: Plot = conformPlotToCatalogue(msg.payload.plot);
           setAllPlots((prev) =>
             prev.map((p) => (p.plot_number === updated.plot_number ? updated : p))
           );
@@ -233,12 +219,15 @@ export default function App() {
           </a>
 
           <div className="flex items-center gap-6 text-sm">
-            <nav className="hidden md:flex items-center gap-6 text-white/90">
+            <nav className="hidden md:flex items-center gap-5 text-white/90">
               <a href="#estate" className="hover:text-white transition">
-                The estate
+                The Estate
               </a>
               <a href="#plots" className="hover:text-white transition">
                 Plots
+              </a>
+              <a href="#catalogue" className="hover:text-white transition">
+                Catalogue
               </a>
               <a href="#calculator" className="hover:text-white transition">
                 Calculator
@@ -283,12 +272,12 @@ export default function App() {
       {/* Full-Opacity Crossfading Hero Slideshow */}
       <HeroSlideshow stats={stats} />
 
-      {/* Dark Green Lifestyle & Settings Section (Rounded Photos) */}
+      {/* Dark Green Lifestyle & Settings Section */}
       <section id="estate" className="bg-[#123123] text-white pb-20 pt-16">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-8">
           <h2 className="font-serif text-4xl sm:text-5xl font-normal leading-tight max-w-xl">
-            Mornings in the tea, <br />
-            evenings by the water
+            Mornings in the Tea, <br />
+            Evenings by the Water
           </h2>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -349,7 +338,7 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-5">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 className="font-serif text-4xl sm:text-5xl font-normal text-[#123123]">
-              Find your plot
+              Find Your Plot
             </h2>
             <button
               onClick={() => setFilters(DEFAULT_FILTERS)}
@@ -462,8 +451,9 @@ export default function App() {
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
             <span className="font-medium text-stone-700">
-              {filteredPlots.length} of {allPlots.length || 57} plots · Click{" "}
-              <span className="font-semibold text-[#123123]">Compare</span> on up to 3 plots
+              {filteredPlots.length} of {allPlots.length || 57} plots · Switch map to{" "}
+              <span className="font-semibold text-[#123123]">Prices</span> for catalogue tiers or
+              pin up to 3 plots to compare
             </span>
 
             {stats && (
@@ -518,9 +508,14 @@ export default function App() {
               ) : (
                 filteredPlots.map((plot) => {
                   const badge = BADGE_STYLE[plot.status] || BADGE_STYLE.Available;
+                  const spec = CATALOGUE_BY_PLOT[plot.plot_number];
                   const isHovered = hoveredPlotNumber === plot.plot_number;
                   const isCompared = compareNumbers.includes(plot.plot_number);
                   const compareLimitReached = !isCompared && compareNumbers.length >= 3;
+                  const perSqm =
+                    plot.price_kes > 0 && plot.area_sqm > 0
+                      ? Math.round(plot.price_kes / plot.area_sqm)
+                      : 0;
 
                   return (
                     <div
@@ -554,11 +549,19 @@ export default function App() {
                         </span>
                       </div>
 
-                      <p className="mt-2 text-xs font-semibold text-stone-800">
-                        {formatFullKES(plot.price_kes)}
-                      </p>
+                      <div className="mt-2 flex items-baseline justify-between gap-2">
+                        <p className="text-xs font-semibold text-stone-800">
+                          {formatFullKES(plot.price_kes, plot.collection)}
+                        </p>
+                        {perSqm > 0 && (
+                          <span className="text-[10.5px] text-stone-500">
+                            KES {perSqm.toLocaleString()}/sqm
+                          </span>
+                        )}
+                      </div>
                       <p className="mt-1 text-xs text-stone-500">
-                        {plot.collection}, {plot.area_sqm.toLocaleString()} sqm
+                        {plot.collection} · {plot.area_sqm.toLocaleString()} sqm
+                        {spec ? ` (${spec.acres} ac)` : ""}
                       </p>
                       <div className="mt-2 flex items-center justify-between gap-2">
                         <p className="text-[11px] text-stone-500 truncate">{plot.features}</p>
@@ -588,47 +591,23 @@ export default function App() {
         </div>
       </section>
 
+      {/* Official Selling Catalogue, 7 Pricing Factors & 57-Plot Price Schedule */}
+      <CatalogueSection
+        plots={allPlots}
+        onSelectPlot={(p) => openPlotModal(p)}
+        onFilterCollection={(col) =>
+          setFilters({ ...DEFAULT_FILTERS, collection: col })
+        }
+      />
+
       {/* Interactive M-Pesa & Kenyan Mortgage Payment Calculator */}
       <PaymentCalculator
         plots={allPlots}
         onEnquireWithPlan={(plot, summary) => openPlotModal(plot, summary)}
       />
 
-      {/* Ways to Own a Piece of Treesongs */}
-      <section id="collections" className="bg-white py-20">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8">
-          <h2 className="font-serif text-4xl sm:text-5xl font-normal text-[#123123]">
-            Ways to own a piece of Treesongs
-          </h2>
-
-          <div className="mt-10 divide-y divide-stone-200 border-t border-b border-stone-200">
-            {COLLECTIONS.map((col) => (
-              <a
-                key={col.name}
-                href="#plots"
-                onClick={() => setFilters({ ...DEFAULT_FILTERS, collection: col.name })}
-                className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-4 items-center py-5 px-2 hover:bg-[#F7F9F7] transition"
-              >
-                <div className="md:col-span-3 font-medium text-forest-950">{col.name}</div>
-                <div className="md:col-span-5 text-sm text-stone-600">{col.summary}</div>
-                <div className="md:col-span-2 text-xs text-stone-500 md:text-right">
-                  {col.count}
-                </div>
-                <div className="md:col-span-2 text-sm font-semibold text-forest-950 md:text-right">
-                  {col.range}
-                </div>
-              </a>
-            ))}
-          </div>
-
-          <p className="mt-4 text-xs text-stone-500">
-            Catalogue price ranges. The plot list above shows current prices and availability.
-          </p>
-        </div>
-      </section>
-
-      {/* Estate Architectural Showcase (Rounded) */}
-      <section className="bg-white pb-20">
+      {/* Estate Architectural Showcase */}
+      <section className="bg-white py-16">
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
           <div className="overflow-hidden rounded-2xl shadow-md">
             <img
@@ -661,50 +640,77 @@ export default function App() {
 
         <div className="relative max-w-7xl mx-auto px-5 sm:px-8 py-32 sm:py-44 flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div>
-            <h2 className="font-serif text-4xl sm:text-5xl font-normal drop-shadow-sm">
-              Secure your plot at Treesongs
+            <p className="text-xs uppercase tracking-[0.22em] text-[#E5C15C] font-semibold">
+              Riversprings Properties Ltd
+            </p>
+            <h2 className="mt-2 font-serif text-4xl sm:text-5xl font-normal drop-shadow-sm">
+              Secure Your Plot at Treesongs
             </h2>
             <p className="mt-3 max-w-md text-sm text-white/90 leading-relaxed drop-shadow-sm">
-              Choose a position and send an enquiry. Our sales team will guide you from there and
-              arrange a site visit.
+              Visit the site, choose your position, and let our sales team guide you.
             </p>
           </div>
-          <a
-            href="#plots"
-            className="inline-flex items-center justify-center rounded-lg bg-[#D9B146] px-7 py-3.5 text-sm font-semibold text-[#123123] shadow hover:bg-[#E5C15C] transition shrink-0"
-          >
-            Choose a plot
-          </a>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <a
+              href="#plots"
+              className="inline-flex items-center justify-center rounded-lg bg-[#D9B146] px-7 py-3.5 text-sm font-semibold text-[#123123] shadow hover:bg-[#E5C15C] transition"
+            >
+              Choose a Plot
+            </a>
+            <a
+              href="/Treesongs_Selling_Catalogue.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center rounded-lg border border-white/40 bg-black/30 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-sm hover:bg-white/15 transition"
+            >
+              Download Catalogue
+            </a>
+          </div>
         </div>
       </section>
 
       {/* Footer */}
       <footer className="bg-[#0D2118] text-white/70 py-10">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
-          <div>
-            <p className="font-serif text-lg tracking-[0.18em] uppercase text-white">Treesongs</p>
-            <p className="mt-1">Tigoni, Limuru · 45-Acre Master-Planned Estate</p>
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-6 text-xs">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+              <p className="font-serif text-lg tracking-[0.18em] uppercase text-white">Treesongs</p>
+              <p className="mt-1">
+                Limuru · 57 Plots Across 45 Acres · Riversprings Properties Ltd
+              </p>
+              <p className="mt-0.5 text-white/50">
+                Master Plan: L.Arch Gloria Maingi &amp; Arch Caleb Toroitich
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-5">
+              <a href="#estate" className="hover:text-white">
+                The Estate
+              </a>
+              <a href="#plots" className="hover:text-white">
+                Plots
+              </a>
+              <a href="#catalogue" className="hover:text-white">
+                Catalogue
+              </a>
+              <a href="#calculator" className="hover:text-white">
+                Calculator
+              </a>
+              <a href="#location" className="hover:text-white">
+                Location
+              </a>
+              <a href="/sitemap.xml" className="hover:text-white">
+                Sitemap
+              </a>
+              <button onClick={() => setAdminMode(true)} className="hover:text-white">
+                Admin
+              </button>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-5">
-            <a href="#estate" className="hover:text-white">
-              The estate
-            </a>
-            <a href="#plots" className="hover:text-white">
-              Plots
-            </a>
-            <a href="#calculator" className="hover:text-white">
-              Calculator
-            </a>
-            <a href="#location" className="hover:text-white">
-              Location
-            </a>
-            <a href="/sitemap.xml" className="hover:text-white">
-              Sitemap
-            </a>
-            <button onClick={() => setAdminMode(true)} className="hover:text-white">
-              Admin
-            </button>
-          </div>
+
+          <p className="border-t border-white/10 pt-4 text-[11px] text-white/50">
+            Prices, sizes and features are indicative and subject to final survey, approvals and
+            availability. This catalogue does not constitute an offer.
+          </p>
         </div>
       </footer>
 

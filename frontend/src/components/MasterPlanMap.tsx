@@ -1,8 +1,9 @@
 import React, { useRef, useState } from "react";
-import { Plus, Minus, Maximize2, Layers, FileImage, ExternalLink } from "lucide-react";
+import { Plus, Minus, Maximize2, Layers, Tag, FileImage, ExternalLink } from "lucide-react";
 import { Plot } from "../types";
 import { formatKES } from "../api";
 import { ESTATE_MEDIA } from "../media";
+import { CATALOGUE_BY_PLOT } from "../catalogueData";
 
 interface MasterPlanMapProps {
   allPlots: Plot[];
@@ -14,6 +15,7 @@ interface MasterPlanMapProps {
 }
 
 type Pt = [number, number];
+type MapViewMode = "status" | "prices" | "official";
 
 // Main estate tilted frame (+20.5 deg clockwise): +u runs east along boulevard, +v runs south along spine
 const MAIN_ANGLE = (20.5 * Math.PI) / 180;
@@ -37,17 +39,13 @@ function mainPoly(pts: Pt[]): Pt[] {
   return pts.map(([u, v]) => toMain(u, v));
 }
 
-// Smooth western perimeter matching the official layout
 function uWest(v: number): number {
   if (v <= 187.5) {
-    // Widens smoothly from Plot 42 (-108) to Plot 35 (-132)
     return +(-108 - ((v - 10) / 177.5) * 24).toFixed(1);
   }
-  // Gently bends more vertical from Plot 12 (-132) down to Plot 19 (-106)
   return +(-132 + ((v - 201.5) / 224.5) * 26).toFixed(1);
 }
 
-// Smooth eastern perimeter tapering steadily from Plot 54 (+160) down to Plot 22 (+84)
 function uEast(v: number): number {
   return +(160 - ((v - 62) / 386) * 74).toFixed(1);
 }
@@ -79,12 +77,12 @@ function centroid(pts: Pt[]): Pt {
   return [+(sum[0] / pts.length).toFixed(1), +(sum[1] / pts.length).toFixed(1)];
 }
 
-// Exact 57-plot polygons matching the Treesongs Limuru Master Plan
+// Exact 57-plot polygons matching the Treesongs Selling Catalogue Master Plan (Page 3)
 const PLOT_POLYGONS: Record<number, Pt[]> = {
-  // --- Southwest Bungalow Cluster (Plots 1-9) ---
+  // --- Southwest Bungalow Cluster (Plots 1-9: Upper Row 5-6-7-8, Lower Row 4-3-2-1, Wedge 9) ---
   5: [toPen(10, 0), toPen(34.5, 0), toPen(34.5, 34), toPen(0, 34), toPen(0, 14)],
-  7: penRect(37, 0, 71.5, 34),
-  6: penRect(74, 0, 108.5, 34),
+  6: penRect(37, 0, 71.5, 34),
+  7: penRect(74, 0, 108.5, 34),
   8: penRect(111, 0, 145.5, 34),
 
   4: penRect(0, 39, 34.5, 73),
@@ -92,7 +90,6 @@ const PLOT_POLYGONS: Record<number, Pt[]> = {
   2: penRect(74, 39, 108.5, 73),
   1: penRect(111, 39, 145.5, 73),
 
-  // Green wedge Plot 9 seated right beside Plots 8 & 1 down to the cul-de-sac
   9: [
     toPen(148.5, 0),
     [238, 548],
@@ -146,7 +143,6 @@ const PLOT_POLYGONS: Record<number, Pt[]> = {
   49: mainRect(51.5, 102.5, 95, 140.5),
   48: mainPoly([[97.5, 102.5], [uEast(102.5), 102.5], [uEast(140.5), 140.5], [97.5, 140.5]]),
 
-  // Plots 45, 46, 47 directly above the main boulevard
   45: mainRect(5.5, 149.5, 46.5, 187.5),
   46: mainRect(49, 149.5, 90, 187.5),
   47: mainPoly([[92.5, 149.5], [uEast(149.5), 149.5], [uEast(187.5), 187.5], [92.5, 187.5]]),
@@ -155,7 +151,6 @@ const PLOT_POLYGONS: Record<number, Pt[]> = {
   32: mainRect(5.5, 201.5, 64, 242.5),
   31: mainPoly([[66.5, 201.5], [uEast(201.5), 201.5], [uEast(242.5), 242.5], [66.5, 242.5]]),
 
-  // Full, even half-acre proportions across 30-27 and 26-23
   30: mainRect(5.5, 251.5, 32.5, 305),
   29: mainRect(35, 251.5, 62, 305),
   28: mainRect(64.5, 251.5, 91.5, 305),
@@ -166,12 +161,10 @@ const PLOT_POLYGONS: Record<number, Pt[]> = {
   24: mainRect(58.5, 307.5, 82.5, 361),
   23: mainPoly([[85, 307.5], [uEast(307.5), 307.5], [uEast(361), 361], [85, 361]]),
 
-  // Estate Acre waterfront plots beside the pond valley
   21: mainPoly([[5.5, 370], [49, 370], [49, 446], [15, 444], [5.5, 434]]),
   22: mainPoly([[51.5, 370], [uEast(370), 370], [uEast(432), 432], [80, 446], [51.5, 446]]),
 };
 
-// Continuous internal road network matching treesongslimuru.com
 const ROAD_POLYGONS = {
   spine: mainRect(-5.5, 10, 5.5, 434),
   westLane1: mainPoly([[uWest(48), 48], [-5.5, 48], [-5.5, 57], [uWest(57), 57]]),
@@ -200,6 +193,17 @@ const STATUS_STYLE: Record<
   "To be developed": { fill: "#8AAAD0", hoverFill: "#7194BF", stroke: "#FBF9F4", text: "#162C46", sub: "To develop" },
 };
 
+const COLLECTION_STYLE: Record<
+  string,
+  { fill: string; hoverFill: string; stroke: string; text: string }
+> = {
+  Signature: { fill: "#C69D3B", hoverFill: "#A98229", stroke: "#FBF9F4", text: "#FFFFFF" },
+  Premier: { fill: "#2F6B94", hoverFill: "#245577", stroke: "#FBF9F4", text: "#FFFFFF" },
+  Select: { fill: "#83AD7C", hoverFill: "#699363", stroke: "#FBF9F4", text: "#152B1E" },
+  "Estate Acre": { fill: "#8A2D26", hoverFill: "#70211B", stroke: "#FBF9F4", text: "#FFFFFF" },
+  "Bungalow House": { fill: "#8B9396", hoverFill: "#727A7D", stroke: "#FBF9F4", text: "#FFFFFF" },
+};
+
 export const MasterPlanMap: React.FC<MasterPlanMapProps> = ({
   allPlots,
   filteredPlotNumbers,
@@ -208,7 +212,7 @@ export const MasterPlanMap: React.FC<MasterPlanMapProps> = ({
   onHoverPlot,
   onSelectPlot,
 }) => {
-  const [viewMode, setViewMode] = useState<"interactive" | "official">("interactive");
+  const [viewMode, setViewMode] = useState<MapViewMode>("status");
   const [planMissing, setPlanMissing] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -225,7 +229,7 @@ export const MasterPlanMap: React.FC<MasterPlanMapProps> = ({
     setPan({ x: 0, y: 0 });
   }
 
-  function switchMode(mode: "interactive" | "official") {
+  function switchMode(mode: MapViewMode) {
     setViewMode(mode);
     resetView();
   }
@@ -287,18 +291,29 @@ export const MasterPlanMap: React.FC<MasterPlanMapProps> = ({
         </button>
       </div>
 
-      {/* Interactive vs Official CAD Master Plan Toggle */}
+      {/* Map Mode Switcher: Live Availability | Catalogue Prices | Official CAD */}
       <div className="absolute top-3.5 right-3.5 z-20 flex items-center gap-1 rounded-lg border border-stone-200 bg-white/95 backdrop-blur p-1 shadow-sm">
         <button
           type="button"
-          onClick={() => switchMode("interactive")}
+          onClick={() => switchMode("status")}
           className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition ${
-            viewMode === "interactive"
+            viewMode === "status"
               ? "bg-[#123123] text-white"
               : "text-stone-600 hover:text-[#123123]"
           }`}
         >
-          <Layers className="w-3.5 h-3.5" /> Interactive Plots
+          <Layers className="w-3.5 h-3.5" /> Status
+        </button>
+        <button
+          type="button"
+          onClick={() => switchMode("prices")}
+          className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition ${
+            viewMode === "prices"
+              ? "bg-[#123123] text-white"
+              : "text-stone-600 hover:text-[#123123]"
+          }`}
+        >
+          <Tag className="w-3.5 h-3.5" /> Prices
         </button>
         <button
           type="button"
@@ -309,7 +324,7 @@ export const MasterPlanMap: React.FC<MasterPlanMapProps> = ({
               : "text-stone-600 hover:text-[#123123]"
           }`}
         >
-          <FileImage className="w-3.5 h-3.5" /> Official Master Plan
+          <FileImage className="w-3.5 h-3.5" /> Official Plan
         </button>
       </div>
 
@@ -377,18 +392,8 @@ export const MasterPlanMap: React.FC<MasterPlanMapProps> = ({
               <polygon points={toPointsAttr(ROAD_POLYGONS.boulevard)} fill="#9D9D96" />
               <polygon points={toPointsAttr(ROAD_POLYGONS.peninsulaInnerLane)} fill="#D5D7D0" />
               <polygon points={toPointsAttr(ROAD_POLYGONS.peninsulaRoad)} fill="#A6A9A2" />
-              <circle
-                cx={PENINSULA_CULDESAC[0]}
-                cy={PENINSULA_CULDESAC[1]}
-                r="7.5"
-                fill="#A6A9A2"
-              />
-              <circle
-                cx={PENINSULA_CULDESAC[0]}
-                cy={PENINSULA_CULDESAC[1]}
-                r="3.2"
-                fill="#FBF9F4"
-              />
+              <circle cx={PENINSULA_CULDESAC[0]} cy={PENINSULA_CULDESAC[1]} r="7.5" fill="#A6A9A2" />
+              <circle cx={PENINSULA_CULDESAC[0]} cy={PENINSULA_CULDESAC[1]} r="3.2" fill="#FBF9F4" />
             </g>
 
             {/* Estate Ponds & Seasonal Stream */}
@@ -419,12 +424,32 @@ export const MasterPlanMap: React.FC<MasterPlanMapProps> = ({
               const pts = PLOT_POLYGONS[plot.plot_number];
               if (!pts) return null;
 
-              const st = STATUS_STYLE[plot.status] || STATUS_STYLE.Available;
+              const cat = CATALOGUE_BY_PLOT[plot.plot_number];
               const isMatched = filteredPlotNumbers.has(plot.plot_number);
               const isSelected = selectedPlot?.plot_number === plot.plot_number;
               const isHovered = hoveredPlotNumber === plot.plot_number;
               const [cx, cy] = centroid(pts);
               const isCompact = plot.plot_number >= 23 && plot.plot_number <= 30;
+
+              let fill = "#8DB691";
+              let stroke = "#FBF9F4";
+              let textColor = "#183022";
+              let subLabel = "";
+
+              if (viewMode === "prices") {
+                const colStyle =
+                  COLLECTION_STYLE[plot.collection] || COLLECTION_STYLE.Select;
+                fill = isHovered ? colStyle.hoverFill : colStyle.fill;
+                stroke = colStyle.stroke;
+                textColor = colStyle.text;
+                subLabel = cat ? cat.map_badge : "";
+              } else {
+                const st = STATUS_STYLE[plot.status] || STATUS_STYLE.Available;
+                fill = isHovered ? st.hoverFill : st.fill;
+                stroke = st.stroke;
+                textColor = st.text;
+                subLabel = st.sub;
+              }
 
               return (
                 <g
@@ -449,31 +474,31 @@ export const MasterPlanMap: React.FC<MasterPlanMapProps> = ({
                 >
                   <polygon
                     points={toPointsAttr(pts)}
-                    fill={isHovered ? st.hoverFill : st.fill}
-                    stroke={isSelected || isHovered ? "#123123" : st.stroke}
+                    fill={fill}
+                    stroke={isSelected || isHovered ? "#123123" : stroke}
                     strokeWidth={isSelected || isHovered ? 2.4 : 1.4}
                     strokeLinejoin="round"
                   />
                   <text
                     x={cx}
-                    y={st.sub ? cy - 1.5 : cy + 3.5}
+                    y={subLabel ? cy - 1.5 : cy + 3.5}
                     textAnchor="middle"
-                    fill={st.text}
+                    fill={textColor}
                     fontSize={isCompact ? "9.5" : "10.5"}
                     fontWeight="700"
                   >
                     {plot.plot_number}
                   </text>
-                  {st.sub && (
+                  {subLabel && (
                     <text
                       x={cx}
-                      y={cy + 8}
+                      y={cy + 8.5}
                       textAnchor="middle"
-                      fill={st.text}
-                      fontSize={isCompact ? "5.4" : "6"}
+                      fill={textColor}
+                      fontSize={isCompact ? "5.6" : "6.4"}
                       fontWeight="600"
                     >
-                      {st.sub}
+                      {subLabel}
                     </text>
                   )}
                 </g>
@@ -494,6 +519,16 @@ export const MasterPlanMap: React.FC<MasterPlanMapProps> = ({
               Nairobi view
             </text>
 
+            {/* Half / Full Acre Summary Stamp (Catalogue Page 3) */}
+            <g transform="translate(432, 376)">
+              <text x="0" y="0" fill="#2A332D" fontSize="9.5" fontWeight="600">
+                Half Acres: 49 no.
+              </text>
+              <text x="0" y="14" fill="#2A332D" fontSize="9.5" fontWeight="600">
+                Full Acres: 8 no.
+              </text>
+            </g>
+
             {/* Compass Rose (Bottom Right) */}
             <g transform="translate(518, 636)">
               <circle cx="0" cy="0" r="17" fill="none" stroke="#4D544E" strokeWidth="1.2" />
@@ -506,6 +541,27 @@ export const MasterPlanMap: React.FC<MasterPlanMapProps> = ({
           </svg>
         )}
       </div>
+
+      {/* Catalogue Legend Strip When Viewing Prices Mode */}
+      {viewMode === "prices" && !hoveredPlot && (
+        <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-center justify-center gap-3 rounded-lg bg-white/95 backdrop-blur border border-stone-200 px-3 py-1.5 text-[10.5px] text-stone-700 shadow-sm">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#C69D3B]" /> Signature (30–35M)
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#2F6B94]" /> Premier (22–25M)
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#83AD7C]" /> Select (17.5–20M)
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#8A2D26]" /> Estate Acres (66–70M)
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#8B9396]" /> Reserved Bungalow
+          </span>
+        </div>
+      )}
 
       {/* Bottom Floating Bar */}
       {viewMode === "official" && !planMissing ? (
@@ -532,7 +588,12 @@ export const MasterPlanMap: React.FC<MasterPlanMapProps> = ({
               </span>
             </div>
             <div className="flex items-center gap-3">
-              <span>{hoveredPlot.area_sqm.toLocaleString()} sqm</span>
+              <span>
+                {hoveredPlot.area_sqm.toLocaleString()} sqm
+                {CATALOGUE_BY_PLOT[hoveredPlot.plot_number]
+                  ? ` (${CATALOGUE_BY_PLOT[hoveredPlot.plot_number].acres} ac)`
+                  : ""}
+              </span>
               <span className="font-semibold text-amber-200">
                 {formatKES(hoveredPlot.price_kes)}
               </span>
