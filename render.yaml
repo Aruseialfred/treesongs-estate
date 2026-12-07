@@ -21,3 +21,5 @@ services:
         fromDatabase:
           name: treesongs-db
           property: connectionString
+      - key: FRONTEND_URL
+        value: https://treesongs-estate.onrender.com
