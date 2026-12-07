@@ -7,6 +7,7 @@ import {
   Zap,
   Wifi,
   ChevronDown,
+  ExternalLink,
 } from "lucide-react";
 
 const DRIVE_TIMES = [
@@ -105,14 +106,23 @@ export const LocationAndFaq: React.FC = () => {
             </div>
           </div>
 
-          <div className="lg:col-span-7 min-h-[360px] overflow-hidden rounded-2xl border border-stone-200 shadow-md bg-stone-100">
+          <div className="relative lg:col-span-7 min-h-[380px] overflow-hidden rounded-2xl border border-stone-200 shadow-md bg-stone-100">
             <iframe
               title="Treesongs Estate Tigoni Limuru Location Map"
-              src="https://maps.google.com/maps?q=Tigoni,+Limuru,+Kenya&z=13&output=embed"
+              src="https://www.openstreetmap.org/export/embed.html?bbox=36.6300%2C-1.1600%2C36.7150%2C-1.0950&layer=mapnik&marker=-1.1280%2C36.6712"
               className="h-full w-full min-h-[380px] border-0"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
             />
+            <a
+              href="https://www.google.com/maps/search/?api=1&query=Tigoni,+Limuru,+Kenya"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="absolute bottom-3 left-3 z-10 inline-flex items-center gap-1.5 rounded-lg bg-[#123123] px-3.5 py-2 text-xs font-semibold text-white shadow-lg hover:bg-forest-800 transition"
+            >
+              <ExternalLink className="w-3.5 h-3.5 text-[#E5C15C]" />
+              Open in Google Maps
+            </a>
           </div>
         </div>
 
