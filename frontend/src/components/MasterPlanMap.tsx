@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { Plus, Minus, Maximize2, Map, FileImage, ExternalLink } from "lucide-react";
+import { Plus, Minus, Maximize2, FileImage, ExternalLink } from "lucide-react";
 import { Plot } from "../types";
 import { formatKES } from "../api";
 import { ESTATE_MEDIA } from "../media";
